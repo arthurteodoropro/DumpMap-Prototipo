@@ -1,17 +1,18 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { exigirConta } from '@/lib/sessao-operador';
 import { redirect } from 'next/navigation';
 import { cadastrarCacamba } from '@/lib/frota';
 
 export async function salvarCacamba(_previous: string, formData: FormData): Promise<string> {
+  const conta = await exigirConta('admin');
   function field(name: string) {
     const value = formData.get(name);
     return typeof value === 'string' ? value.trim() : '';
   }
 
   const id = field('codigo').toUpperCase();
-  const volume = Number(field('volume'));
   const status = field('status');
   const endereco = field('endereco');
   const bairro = field('bairro');
@@ -23,7 +24,6 @@ export async function salvarCacamba(_previous: string, formData: FormData): Prom
   if (!/^[A-Z0-9][A-Z0-9-]{0,31}$/.test(id)) {
     return 'Informe um código de até 32 caracteres com letras, números ou hífens.';
   }
-  if (!Number.isFinite(volume) || volume <= 0) return 'Informe uma capacidade maior que zero.';
   if (status !== 'Disponível' && status !== 'Manutenção') return 'Selecione um status válido.';
   if (!endereco || endereco.length > 200 || bairro.length > 100) {
     return 'Informe um endereço de até 200 caracteres e um bairro de até 100 caracteres.';
@@ -35,7 +35,7 @@ export async function salvarCacamba(_previous: string, formData: FormData): Prom
   }
 
   try {
-    if (!cadastrarCacamba({ id, volume, status, endereco, bairro, lat, lng })) {
+    if (!cadastrarCacamba(conta.empresa, { id, status, endereco, bairro, lat, lng })) {
       return 'Já existe uma caçamba com esse código.';
     }
   } catch (error) {

@@ -5,14 +5,13 @@ import type { Cacamba } from '@/lib/data';
 import { salvarLocacao } from './actions';
 
 export default function LocacaoForm({ disponiveis, codigo }: {
-  disponiveis: Pick<Cacamba, 'id' | 'volume'>[];
+  disponiveis: Pick<Cacamba, 'id'>[];
   codigo: string;
 }) {
   const [error, action, pending] = useActionState(salvarLocacao, '');
   const [cliente, setCliente] = useState('');
   const [cacambaId, setCacambaId] = useState(codigo);
   const [endereco, setEndereco] = useState('');
-  const [retirada, setRetirada] = useState('');
 
   if (!disponiveis.length) {
     return <div className="card"><p>Nenhuma caçamba disponível para locação.</p></div>;
@@ -27,14 +26,11 @@ export default function LocacaoForm({ disponiveis, codigo }: {
         <label className="field">Caçamba
           <select name="cacambaId" value={cacambaId} onChange={e => setCacambaId(e.target.value)} required>
             <option value="">Selecione uma caçamba</option>
-            {disponiveis.map(c => <option key={c.id} value={c.id}>{c.id} · {c.volume} m³</option>)}
+            {disponiveis.map(c => <option key={c.id} value={c.id}>{c.id}</option>)}
           </select>
         </label>
         <label className="field">Endereço de entrega
           <input name="enderecoEntrega" value={endereco} onChange={e => setEndereco(e.target.value)} required maxLength={200} />
-        </label>
-        <label className="field">Data prevista de retirada
-          <input name="retiradaPrevista" type="date" value={retirada} onChange={e => setRetirada(e.target.value)} required />
         </label>
       </div>
       {error && <p role="alert">{error}</p>}

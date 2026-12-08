@@ -1,10 +1,13 @@
+import { exigirConta } from '@/lib/sessao-operador';
 import Link from 'next/link';
 import AppLayout from '@/components/layout';
 import CadastroForm from './form';
 
-export default function Nova() {
+export default async function Nova() {
+  const conta = await exigirConta('admin');
+
   return (
-    <AppLayout>
+    <AppLayout empresaNome={conta.empresaNome}>
       <div className="heading">
         <div>
           <h1>Cadastrar caçamba</h1>

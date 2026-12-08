@@ -13,9 +13,6 @@ export default function CadastroForm() {
         <label className="field">Código
           <input name="codigo" placeholder="CAC-009" required maxLength={32} />
         </label>
-        <label className="field">Capacidade (m³)
-          <input name="volume" type="number" step="any" min="0" placeholder="5" required />
-        </label>
         <label className="field">Status
           <select name="status" defaultValue="Disponível">
             <option>Disponível</option>
