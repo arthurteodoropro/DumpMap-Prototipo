@@ -1,2 +1,18 @@
-import Link from 'next/link';import AppLayout from '@/components/layout';
-export default function Nova(){return <AppLayout><div className="heading"><div><h1>Cadastrar caçamba</h1><p>Formulário visual para a próxima etapa do MVP.</p></div><Link className="btn secondary" href="/cacambas">← Voltar</Link></div><div className="card"><h2>Novo equipamento</h2><div className="form-grid"><label className="field">Código<input placeholder="CAC-009"/></label><label className="field">Capacidade (m³)<input type="number" placeholder="5"/></label><label className="field">Status<select defaultValue="Disponível"><option>Disponível</option><option>Locada</option><option>Em transporte</option><option>Manutenção</option></select></label><label className="field">Pátio / Endereço<input placeholder="Pátio central"/></label></div><p>Cadastro ainda não persiste dados. A próxima etapa é conectar ao banco de dados.</p><button className="btn" disabled style={{opacity:.5,cursor:'not-allowed'}}>Salvar (em desenvolvimento)</button></div></AppLayout>}
+import Link from 'next/link';
+import AppLayout from '@/components/layout';
+import CadastroForm from './form';
+
+export default function Nova() {
+  return (
+    <AppLayout>
+      <div className="heading">
+        <div>
+          <h1>Cadastrar caçamba</h1>
+          <p>Adicione um equipamento à frota.</p>
+        </div>
+        <Link className="btn secondary" href="/cacambas">← Voltar</Link>
+      </div>
+      <CadastroForm />
+    </AppLayout>
+  );
+}

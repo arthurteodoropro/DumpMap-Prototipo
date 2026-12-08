@@ -1,37 +1,30 @@
 # DumpMap — Protótipo SaaS
 
-Interface demonstrativa de gestão de caçambas baseada no mockup de 5 telas.
+O DumpMap é um protótipo de gestão de caçambas. O cadastro de equipamentos e a criação de locações já salvam dados no SQLite.
 
 ## Rodar no Codespaces ou localmente
 
-Requer Node.js 20.9 ou superior.
+Requer Node.js 22.13 ou superior.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Abra a porta 3000 do Codespaces (ou http://localhost:3000).
+Abra a porta 3000 do Codespaces ou acesse http://localhost:3000.
 
-## Páginas implementadas
+## Cadastro de caçambas
 
-- `/dashboard`: indicadores e alertas ilustrativos.
-- `/cacambas`: filtros e listagem de 8 equipamentos fictícios.
-- `/cacambas/CAC-001`: detalhes de um equipamento.
-- `/mapa`: mapa interativo Leaflet com coordenadas aproximadas.
-- `/cacambas/nova` e `/locacoes/nova`: formulários visuais ainda sem persistência.
+Em **Caçambas → Cadastrar caçamba**, informe o código, a capacidade, o status inicial e o endereço. Para adicionar um marcador ao mapa, preencha a latitude e a longitude. Após salvar, o cadastro aparece nos detalhes, na listagem e nos totais do painel. O código é único e salvo em maiúsculas.
 
-## Atenção
+O servidor salva os registros no SQLite em `.dumpmap/frota.sqlite`. Use `DUMPMAP_DB_PATH` para definir outro caminho. O banco inclui oito equipamentos de exemplo para explorar a interface. O arquivo fica fora do Git e mantém os cadastros entre reinicializações do servidor.
 
-**O projeto ainda é apenas um protótipo visual navegável.** Não possui banco, login nem controle de acesso. Os números agregados do dashboard (48 caçambas) replicam o PDF, mas apenas 8 registros de exemplo existem em memória; horários de dezembro de 2026 são fixos. As coordenadas não representam GPS real. Não utilizar com dados reais de clientes.
+## Locações e agenda
 
-## Próximas etapas
+Em **Painel geral → Nova locação**, selecione uma caçamba disponível e informe o cliente, o endereço de entrega e a data prevista de retirada. Ao salvar, a caçamba passa para **Locada** e a retirada aparece no painel. O painel considera a data em São Paulo para identificar atrasos. O endereço de entrega aparece nos detalhes da locação e a posição da caçamba no mapa continua sendo a localização cadastrada do equipamento.
 
-1. Supabase Auth e rotas protegidas.
-2. PostgreSQL: organizações, usuários, clientes, caçambas, locações, movimentações e histórico.
-3. Isolamento entre empresas com `organization_id` e RLS.
-4. CRUD persistente, regras de transição de status e agendamento de retirada.
-5. Geocodificação dos endereços, testes automatizados e deploy.
+## Escopo atual
 
-Stack: Next.js App Router + TypeScript + Tailwind + Leaflet.
+O encerramento da locação e a confirmação de entrega e retirada ainda não estão disponíveis. O banco local e a ausência de autenticação limitam esta versão a testes com dados fictícios em um ambiente privado. A evolução para uso compartilhado prevê Supabase Auth, PostgreSQL com isolamento entre empresas e gerenciamento do ciclo completo da locação.
 
+Stack: Next.js App Router, TypeScript, Tailwind, Leaflet e SQLite.

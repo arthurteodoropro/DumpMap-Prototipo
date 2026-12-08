@@ -1,2 +1,27 @@
-import Link from 'next/link';import AppLayout from '@/components/layout';
-export default function NovaLocacao(){return <AppLayout><div className="heading"><div><h1>Nova locação</h1><p>Fluxo de locação previsto para a próxima etapa.</p></div><Link className="btn secondary" href="/dashboard">← Voltar</Link></div><div className="card"><div className="form-grid"><label className="field">Cliente<input placeholder="Nome do cliente"/></label><label className="field">Caçamba<select defaultValue=""><option value="">Selecione a caçamba disponível</option><option>CAC-002</option><option>CAC-008</option></select></label><label className="field">Endereço<input placeholder="Endereço de entrega"/></label><label className="field">Data prevista de retirada<input type="date"/></label></div><p>Fluxo demonstrativo. A criação de locações será ativada após conectar o banco.</p><button className="btn" disabled style={{opacity:.5,cursor:'not-allowed'}}>Criar locação (em desenvolvimento)</button></div></AppLayout>}
+import Link from 'next/link';
+import AppLayout from '@/components/layout';
+import { listarCacambasDisponiveis } from '@/lib/frota';
+import LocacaoForm from './form';
+
+export const dynamic = 'force-dynamic';
+
+export default async function NovaLocacao({ searchParams }: {
+  searchParams: Promise<{ codigo?: string | string[] }>;
+}) {
+  const { codigo } = await searchParams;
+  const disponiveis = listarCacambasDisponiveis();
+  const selecionada = disponiveis.find(c => c.id === codigo);
+
+  return (
+    <AppLayout>
+      <div className="heading">
+        <div>
+          <h1>Nova locação</h1>
+          <p>Selecione uma caçamba e agende a retirada.</p>
+        </div>
+        <Link className="btn secondary" href="/dashboard">← Voltar</Link>
+      </div>
+      <LocacaoForm disponiveis={disponiveis} codigo={selecionada?.id ?? ''} />
+    </AppLayout>
+  );
+}
