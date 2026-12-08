@@ -1,0 +1,5 @@
+'use client';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { LayoutDashboard, Container, MapPinned, CircleHelp } from 'lucide-react';
+export default function Sidebar(){const path=usePathname(); const items=[{href:'/dashboard',label:'Painel geral',Icon:LayoutDashboard},{href:'/cacambas',label:'Caçambas',Icon:Container},{href:'/mapa',label:'Mapa de localização',Icon:MapPinned}];return <aside className="sidebar"><Link href="/dashboard" className="brand">DUMPMAP<span>.</span></Link><div className="workspace">ESPAÇO DE TRABALHO<br/><strong>Operação São Paulo</strong></div><nav className="nav">{items.map(({href,label,Icon})=><Link key={href} href={href} className={path===href||path.startsWith(href+'/')?'active':''}><Icon size={16}/>{label}</Link>)}</nav><div style={{marginTop:'auto'}} className="workspace"><CircleHelp size={15} style={{display:'inline',verticalAlign:'middle'}}/> Central de ajuda<hr style={{borderColor:'#97644c',margin:'20px 0'}}/>Equipe operacional<br/>Administrador</div></aside>}
