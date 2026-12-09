@@ -1,5 +1,7 @@
 import { exigirConta } from '@/lib/sessao-operador';
 import Link from 'next/link';
+import { MapPinned, Plus } from 'lucide-react';
+import StatusPill from '@/components/status';
 import AtualizacaoFrota from '@/components/atualizacao-frota';
 import { etapas, formatarHorario } from '@/lib/movimentacoes';
 import AppLayout from '@/components/layout';
@@ -37,28 +39,14 @@ export default async function Dashboard() {
     ...item,
     value: i === 0 ? frota.length : frota.filter(c => c.status === status[i - 1]).length,
   }));
-  metricas[1].detail = 'Caçambas em locação';
-
   const total = frota.length;
-  const cores = ['#713d28', '#527c59', '#e76a22', '#84716a'];
+  const cores = ['--status-locada', '--status-disponivel', '--status-transporte', '--status-manutencao'];
   const percentual = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 1 });
-  let acumulado = 0;
-  const distribuicao = metricas.slice(1).map((metrica, i) => {
-    const inicio = total ? acumulado / total : 0;
-    acumulado += metrica.value;
-    return {
-      ...metrica,
-      cor: cores[i],
-      inicio,
-      fim: total ? acumulado / total : 0,
-      proporcao: total ? metrica.value / total : 0,
-    };
-  });
-  const fatias = distribuicao
-    .filter(item => item.value > 0)
-    .map(item => `${item.cor} ${item.inicio}turn ${item.fim}turn`)
-    .join(', ');
-  const corUnica = distribuicao.find(item => item.value === total)?.cor;
+  const distribuicao = metricas.slice(1).map((metrica, i) => ({
+    ...metrica,
+    cor: `var(${cores[i]})`,
+    proporcao: total ? metrica.value / total : 0,
+  }));
   const codigosAtivos = new Set(frota.map(cacamba => cacamba.id));
 
   return (
@@ -69,24 +57,32 @@ export default async function Dashboard() {
           <h1>Painel geral</h1>
           <p>Status da frota e registros de campo.</p>
         </div>
-        <Link href="/locacoes/nova" className="btn">＋ Nova locação</Link>
+        <Link href="/locacoes/nova" className="btn"><Plus size={17} aria-hidden="true" /> Nova locação</Link>
       </div>
-      <div className="subtle" style={{ marginBottom: 12 }}>Sua frota em números</div>
-      <div className="cards">
-        {metricas.map((m, i) => (
-          <div key={m.label} className={'card metric ' + (i === 0 ? 'featured' : '')}>
-            <div className="subtle" style={{ color: i === 0 ? '#e7d3c6' : undefined }}>{m.label}</div>
-            <strong>{m.value}</strong>
-            <small>{m.detail}</small>
-          </div>
-        ))}
-      </div>
+      <section className="card fleet-overview" aria-labelledby="frota-titulo">
+        <header className="fleet-overview-header">
+          <h2 id="frota-titulo">Resumo da frota</h2>
+          <Link href="/mapa" className="btn secondary"><MapPinned size={17} aria-hidden="true" /> Ver no mapa</Link>
+        </header>
+        <dl className="metrics">
+          {metricas.map((metrica, i) => (
+            <div key={metrica.label} className={i === 0 ? 'metric featured' : 'metric'}>
+              <dt>{metrica.label}</dt>
+              <dd>{metrica.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
       <div className="split">
         <section className="card">
           <h2>Distribuição da frota</h2>
           {total === 0 ? <p>Nenhuma caçamba cadastrada na frota.</p> : (
             <figure className="fleet-distribution" aria-label="Distribuição das caçambas por status">
-              <div className="fleet-pie" style={{ background: corUnica ?? `conic-gradient(${fatias})` }} aria-hidden="true" />
+              <div className="fleet-track" aria-hidden="true">
+                {distribuicao.map(item => (
+                  <span key={item.label} style={{ flexGrow: item.value, background: item.cor }} />
+                ))}
+              </div>
               <figcaption className="fleet-legend">
                 <ul>
                   {distribuicao.map(item => (
@@ -117,7 +113,7 @@ export default async function Dashboard() {
                     {r.local && <p>{r.local}</p>}
                   </div>
                   <div className="movement-meta">
-                    <span className="pill">{r.status}</span>
+                    <StatusPill status={r.status} />
                     <div className="subtle"><time dateTime={r.horario}>{formatarHorario(r.horario)}</time> · {r.responsavel}</div>
                   </div>
                 </li>

@@ -24,7 +24,7 @@ export default function LoginForm({ suporte }: { suporte?: string }) {
     <section className="login-access">
       <div className="login-help">Precisa de ajuda? <button onClick={() => abrir('contato')}>Fale com a gente</button></div>
       <div className="login-content">
-        <h1>Boas-vindas de volta</h1>
+        <h1>Entrar no DumpMap</h1>
         <form action={action}>
           <label className="login-field" htmlFor="email">E-mail</label>
           <input id="email" name="email" type="email" placeholder="voce@empresa.com.br"
@@ -40,7 +40,7 @@ export default function LoginForm({ suporte }: { suporte?: string }) {
             <button type="button" onClick={() => abrir('senha')}>Esqueci minha senha</button>
           </div>
           {erro && <p className="login-error" role="alert">{erro}</p>}
-          <button className="login-submit" disabled={pending}>{pending ? 'Entrando…' : 'Entrar na minha conta'}</button>
+          <button className="btn login-submit" disabled={pending}>{pending ? 'Entrando…' : 'Entrar na minha conta'}</button>
         </form>
         <p className="login-signup">Ainda não tem uma conta? <button onClick={() => abrir('conta')}>Comece aqui</button></p>
       </div>
