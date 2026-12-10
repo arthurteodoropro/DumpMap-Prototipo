@@ -15,7 +15,7 @@ export default async function Funcionarios({ searchParams }: { searchParams: Pro
   const { aviso } = await searchParams;
 
   return (
-    <AppLayout empresaNome={conta.empresaNome}>
+    <AppLayout>
       <div className="heading"><h1>Funcionários</h1></div>
       {aviso && Object.hasOwn(avisos, aviso) && <p role="status">{avisos[aviso as keyof typeof avisos]}</p>}
       <div className="split">

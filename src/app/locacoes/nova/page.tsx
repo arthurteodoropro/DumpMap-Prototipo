@@ -16,7 +16,7 @@ export default async function NovaLocacao({ searchParams }: {
   const selecionada = disponiveis.find(c => c.id === codigo);
 
   return (
-    <AppLayout empresaNome={conta.empresaNome}>
+    <AppLayout>
       <div className="heading">
         <div>
           <h1>Nova locação</h1>

@@ -50,7 +50,7 @@ export default async function Dashboard() {
   const codigosAtivos = new Set(frota.map(cacamba => cacamba.id));
 
   return (
-    <AppLayout empresaNome={conta.empresaNome}>
+    <AppLayout>
       <AtualizacaoFrota />
       <div className="heading">
         <div>

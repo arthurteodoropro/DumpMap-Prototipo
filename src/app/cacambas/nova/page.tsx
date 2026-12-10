@@ -4,10 +4,10 @@ import AppLayout from '@/components/layout';
 import CadastroForm from './form';
 
 export default async function Nova() {
-  const conta = await exigirConta('admin');
+  await exigirConta('admin');
 
   return (
-    <AppLayout empresaNome={conta.empresaNome}>
+    <AppLayout>
       <div className="heading">
         <div>
           <h1>Cadastrar caçamba</h1>

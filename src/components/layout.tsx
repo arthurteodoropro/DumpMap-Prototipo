@@ -2,7 +2,7 @@ import Link from 'next/link';
 import Brand from './brand';
 import Sidebar, { MenuMobile } from './sidebar';
 
-export default function AppLayout({ children, empresaNome, campo = false }: { children: React.ReactNode; empresaNome: string; campo?: boolean }) {
+export default function AppLayout({ children, campo = false }: { children: React.ReactNode; campo?: boolean }) {
   if (campo) {
     return (
       <div className="field-shell">
@@ -22,13 +22,12 @@ export default function AppLayout({ children, empresaNome, campo = false }: { ch
   return (
     <div className="shell">
       <a className="skip-link" href="#conteudo">Ir para o conteúdo</a>
-      <Sidebar empresaNome={empresaNome} />
+      <Sidebar />
       <header className="field-header mobile-header">
         <Link href="/dashboard" className="brand-link"><Brand /></Link>
         <MenuMobile />
       </header>
       <main className="main" id="conteudo" tabIndex={-1}>
-        <header className="topbar">{empresaNome}</header>
         <div className="content">{children}</div>
       </main>
     </div>

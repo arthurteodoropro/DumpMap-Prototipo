@@ -48,11 +48,11 @@ As contas e sessões ficam no banco principal. A frota, as locações e o histó
 
 ## Movimentações
 
-Em **Meu perfil → Nova movimentação** ou no menu **Movimentações**, escaneie ou digite o código da caçamba. O sistema usa a última localização registrada como saída. Informe o próximo endereço, use **Escolher destino no mapa** para marcar o ponto exato ou combine as duas opções. Se for a sede, marque **O destino é a sede**. Ao registrar a saída, a caçamba passa para **Em transporte**. Na confirmação de chegada, o destino se torna a localização atual e usa o GPS anexado à chegada ou, na ausência dele, o ponto marcado na saída.
+Em **Movimentações**, digite o código da caçamba ou selecione **Ler número pela câmera**. Enquadre apenas os dígitos, como `001` para `CAC-001`. Se mais de uma caçamba terminar com o mesmo número, digite o código completo. O sistema usa a última localização registrada como saída. Informe o próximo endereço, use **Escolher destino no mapa** para marcar o ponto exato ou combine as duas opções. Se for a sede, marque **O destino é a sede**. Ao registrar a saída, a caçamba passa para **Em transporte**. Na confirmação de chegada, o destino se torna a localização atual e usa o GPS anexado à chegada ou, na ausência dele, o ponto marcado na saída.
 
 Quando o destino é a sede, a chegada encerra a locação ativa, se houver, e libera a caçamba como **Disponível**. Nos demais endereços, a chegada registrada pelo funcionário marca a caçamba como **Locada**. A administração pode selecionar outro status quando confirma a chegada. O próximo deslocamento começa no endereço em que a caçamba chegou.
 
-A leitura de etiquetas QR, Code 128 ou Code 39 requer HTTPS ou localhost, permissão de câmera e suporte a `BarcodeDetector`. Para administradores, a opção **Editar informações** permite registrar somente status e localização, com data, hora e GPS opcional. Somente administradores consultam o histórico, que identifica o responsável de cada saída e chegada.
+A leitura dos números requer HTTPS ou localhost e permissão de câmera. O reconhecimento é executado no navegador, que baixa os arquivos do Tesseract.js ao abrir o leitor. Para administradores, a opção **Editar informações** permite registrar somente status e localização, com data, hora e GPS opcional. Somente administradores consultam o histórico, que identifica o responsável de cada saída e chegada.
 
 Stack: Next.js App Router, TypeScript, Tailwind, Leaflet e SQLite.
 

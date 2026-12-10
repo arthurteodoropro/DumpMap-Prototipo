@@ -9,7 +9,7 @@ export default async function Mapa() {
   const cacambas = listarCacambas(conta.empresa);
 
   return (
-    <AppLayout empresaNome={conta.empresaNome}>
+    <AppLayout>
       <AtualizacaoFrota />
       <div className="heading">
         <div><h1>Mapa de localização</h1><p>Veja a última posição registrada de cada caçamba.</p></div>

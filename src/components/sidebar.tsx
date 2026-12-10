@@ -73,15 +73,11 @@ export function MenuMobile({ campo = false }: { campo?: boolean }) {
   );
 }
 
-export default function Sidebar({ empresaNome }: { empresaNome: string }) {
+export default function Sidebar() {
   return (
     <aside className="sidebar">
       <Link href="/dashboard" className="brand-link"><Brand /></Link>
-      <div className="workspace"><span>Empresa</span><strong>{empresaNome}</strong></div>
       <Navegacao />
-      <div className="workspace sidebar-account">
-        Administrador
-      </div>
     </aside>
   );
 }

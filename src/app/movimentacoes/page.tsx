@@ -2,7 +2,7 @@ import Link from 'next/link';
 import MapaCacamba from '@/components/mapa-cacamba';
 import AppLayout from '@/components/layout';
 import StatusPill from '@/components/status';
-import { buscarCacamba, buscarDeslocamentoAtivo, listarMovimentacoes, listarRegistrosCampo } from '@/lib/frota';
+import { buscarCacamba, buscarCacambaPeloNumero, buscarDeslocamentoAtivo, listarMovimentacoes, listarRegistrosCampo } from '@/lib/frota';
 import { localizacaoCacamba } from '@/lib/data';
 import { etapas, formatarHorario } from '@/lib/movimentacoes';
 import { exigirConta } from '@/lib/sessao-operador';
@@ -11,13 +11,17 @@ import { ChegadaForm, SaidaForm } from './form';
 import Registro from './registro';
 
 export default async function Movimentacoes({ searchParams }: {
-  searchParams: Promise<{ codigo?: string | string[]; aviso?: string | string[] }>;
+  searchParams: Promise<{ codigo?: string | string[]; numero?: string | string[]; aviso?: string | string[] }>;
 }) {
   const conta = await exigirConta();
   const admin = conta.perfil === 'admin';
   const params = await searchParams;
   const codigo = typeof params.codigo === 'string' ? params.codigo.trim().toUpperCase() : '';
-  const cacamba = /^[A-Z0-9][A-Z0-9-]{0,31}$/.test(codigo) ? buscarCacamba(conta.empresa, codigo) : undefined;
+  const numero = typeof params.numero === 'string' && /^\d{1,32}$/.test(params.numero) ? params.numero : '';
+  const leitura = numero ? buscarCacambaPeloNumero(conta.empresa, numero) : undefined;
+  const cacamba = leitura
+    ? leitura.cacamba
+    : /^[A-Z0-9][A-Z0-9-]{0,31}$/.test(codigo) ? buscarCacamba(conta.empresa, codigo) : undefined;
   const deslocamento = cacamba ? buscarDeslocamentoAtivo(conta.empresa, cacamba.id) : undefined;
   const historico = admin && cacamba ? listarMovimentacoes(conta.empresa, cacamba.id) : [];
   const registros = admin && cacamba ? listarRegistrosCampo(conta.empresa, cacamba.id) : [];
@@ -26,15 +30,17 @@ export default async function Movimentacoes({ searchParams }: {
   const hora = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }).format(agora);
 
   return (
-    <AppLayout empresaNome={conta.empresaNome} campo={!admin}>
+    <AppLayout campo={!admin}>
       <div className="heading">
         <div><h1>Movimentações</h1><p>Consulte a caçamba e registre o que aconteceu em campo.</p></div>
       </div>
-      <Consulta key={codigo} codigo={codigo} />
+      <Consulta key={numero ? 'numero-' + numero : codigo} codigo={cacamba?.id ?? (numero || codigo)} />
       {params.aviso === 'saida' && <p className="field-notice" role="status">Saída registrada.</p>}
       {params.aviso === 'chegada' && <p className="field-notice" role="status">Chegada confirmada.</p>}
       {params.aviso === 'registrado' && <p className="field-notice" role="status">Registro salvo.</p>}
-      {codigo && !cacamba && <p role="alert">Nenhuma caçamba encontrada com esse código.</p>}
+      {leitura?.ambigua && <p role="alert">Mais de uma caçamba corresponde ao número {numero}. Digite o código completo.</p>}
+      {numero && !cacamba && !leitura?.ambigua && <p role="alert">Nenhuma caçamba corresponde ao número {numero}. Confira o número ou digite o código completo.</p>}
+      {!numero && codigo && !cacamba && <p role="alert">Nenhuma caçamba encontrada com esse código.</p>}
       {cacamba && (
         <div className={admin ? "split" : undefined}>
           <div>

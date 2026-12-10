@@ -26,7 +26,7 @@ function Ruas({ onEstado }: { onEstado: (estado: EstadoRuas) => void }) {
     contexto.getExtension('WEBGL_lose_context')?.loseContext();
 
     const camada = maplibreGL({
-      style: 'https://tiles.openfreemap.org/styles/liberty',
+      style: 'https://tiles.openfreemap.org/styles/dark',
       attributionControl: {
         customAttribution: '© <a href="https://openfreemap.org/">OpenFreeMap</a> · ' +
           '<a href="https://openmaptiles.org/">OpenMapTiles</a> · ' +
@@ -159,8 +159,8 @@ export default function MapView({ cacambas, compacto = false, destino, seleciona
                 <Pane name="limites-locais" style={{ zIndex: 180 }}>
                   <GeoJSON data={limites} interactive={false} attribution="Limites cartográficos: Natural Earth"
                     style={feicao => ({
-                      color: '#a8aea3', weight: 1,
-                      fillColor: '#f8f7ee', fillOpacity: feicao?.properties?.nivel === 'pais' ? .65 : 0,
+                      color: '#71877c', weight: 1,
+                      fillColor: '#20312a', fillOpacity: feicao?.properties?.nivel === 'pais' ? .65 : 0,
                     })} />
                 </Pane>
               )}
