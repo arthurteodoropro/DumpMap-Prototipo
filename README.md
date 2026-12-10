@@ -15,13 +15,13 @@ Abra a porta 3000 do Codespaces ou acesse http://localhost:3000.
 
 ## Cadastro de caçambas
 
-Em **Caçambas → Cadastrar caçamba**, informe o código, o status inicial e o endereço. Para adicionar um marcador ao mapa, preencha a latitude e a longitude. Após salvar, o cadastro aparece nos detalhes, na listagem e nos totais do painel. O código é único e salvo em maiúsculas.
+Em **Caçambas → Cadastrar caçamba**, digite o código ou use **Ler código pela câmera** para preencher o campo. Informe o endereço atual ou selecione **Usar minha localização** para registrar a posição do dispositivo no mapa. O código é único e salvo em maiúsculas. A caçamba começa como **Disponível** na localização informada.
 
-O servidor salva os registros no SQLite em `.dumpmap/frota.sqlite`. Use `DUMPMAP_DB_PATH` para definir outro caminho. O banco inclui oito equipamentos de exemplo para explorar a interface. O arquivo fica fora do Git e mantém os cadastros entre reinicializações do servidor.
+O servidor salva os registros no SQLite em `.dumpmap/frota.sqlite`. Use `DUMPMAP_DB_PATH` para definir outro caminho. Um banco novo começa com a frota vazia. O arquivo fica fora do Git e mantém os cadastros entre reinicializações do servidor.
 
 ## Locações
 
-Em **Painel geral → Nova locação**, selecione uma caçamba disponível e informe o cliente e o endereço de entrega. Ao salvar, a caçamba passa para **Locada** e o endereço de entrega aparece nos detalhes da locação.
+Em **Painel geral → Transportar**, selecione uma caçamba disponível e informe o cliente e o endereço de entrega. Ao salvar, a caçamba passa para **Locada** e o endereço de entrega aparece nos detalhes da locação.
 
 ## Acesso e perfis
 

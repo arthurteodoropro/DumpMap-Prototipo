@@ -14,7 +14,7 @@ export default function LocacaoForm({ disponiveis, codigo }: {
   const [endereco, setEndereco] = useState('');
 
   if (!disponiveis.length) {
-    return <div className="card"><p>Nenhuma caçamba disponível para locação.</p></div>;
+    return <div className="card"><p>Nenhuma caçamba disponível para transporte.</p></div>;
   }
 
   return (
@@ -35,7 +35,7 @@ export default function LocacaoForm({ disponiveis, codigo }: {
       </div>
       {error && <p role="alert">{error}</p>}
       <button className="btn" disabled={pending} style={{ marginTop: 16 }}>
-        {pending ? 'Criando…' : 'Criar locação'}
+        {pending ? 'Salvando…' : 'Transportar'}
       </button>
     </form>
   );

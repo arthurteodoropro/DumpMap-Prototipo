@@ -61,7 +61,7 @@ export default async function Detalhe({ params, searchParams }: {
             <Link href={'/movimentacoes?codigo=' + id} className="btn">Movimentar</Link>
             <EditarCacamba key={id} codigo={id} podeExcluir={!temLocacao && !deslocamento} />
             {cacamba.status === 'Disponível' && !temLocacao && !deslocamento && (
-              <Link href={'/locacoes/nova?codigo=' + id} className="btn secondary">Nova locação</Link>
+              <Link href={'/locacoes/nova?codigo=' + id} className="btn secondary">Transportar</Link>
             )}
           </div>
         </header>
@@ -71,7 +71,7 @@ export default async function Detalhe({ params, searchParams }: {
           <div className="container-detail-column">
             <section className="card container-info">
               <h2><MapPin size={18} aria-hidden="true" /> Última localização registrada</h2>
-              <p className="container-location">{localizacaoCacamba(cacamba)}</p>
+              <p className="container-location">{localizacaoCacamba(cacamba) || 'Localização ainda não registrada'}</p>
               <MapaCacamba cacamba={cacamba} deslocamento={deslocamento} linkFrota />
             </section>
 

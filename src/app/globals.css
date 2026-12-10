@@ -150,7 +150,7 @@ form.field h2 { margin-bottom: 2px; }
 .metric dd { align-self: end; font-size: clamp(26px, 3vw, 38px); line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.05em; }
 .metric.featured { background: var(--accent-soft); color: var(--accent-text); border-color: var(--accent-line); }
 .fleet-distribution { margin: 0; }
-.fleet-track { display: flex; height: 10px; overflow: hidden; border-radius: 999px; margin: 0 0 14px; background: var(--canvas); }
+.fleet-pie { width: min(100%, 180px); aspect-ratio: 1; border-radius: 50%; margin: 0 auto 14px; }
 .fleet-legend li { display: grid; grid-template-columns: 10px 1fr auto minmax(44px, auto); align-items: center; gap: 10px; padding-block: 9px; border-bottom: 1px solid var(--line); font-size: 14px; font-variant-numeric: tabular-nums; }
 .fleet-legend li:last-child { border-bottom: 0; padding-bottom: 0; }
 .fleet-legend li > :last-child { text-align: right; }

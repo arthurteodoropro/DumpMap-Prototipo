@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { cacambas, localizacaoCacamba, type Cacamba, type PontoMapa, type Status } from './data';
+import { localizacaoCacamba, type Cacamba, type PontoMapa, type Status } from './data';
 import { empresaPrincipal } from './empresas';
 import type { Movimentacao } from './movimentacoes';
 
@@ -136,16 +136,6 @@ export function getDatabase(empresa: string) {
       if (!db.prepare('PRAGMA table_info(sessoes)').all().some(coluna => coluna.name === 'empresa_id')) {
         db.exec("ALTER TABLE sessoes ADD COLUMN empresa_id TEXT NOT NULL DEFAULT 'principal'");
       }
-      db.exec('CREATE TABLE IF NOT EXISTS inicializacao_frota (id INTEGER PRIMARY KEY)');
-      if (db.prepare('INSERT INTO inicializacao_frota VALUES (1) ON CONFLICT DO NOTHING').run().changes) {
-        const seed = db.prepare(`
-          INSERT INTO cacambas (id, volume, status, cliente, endereco, bairro, lat, lng)
-          VALUES (?, 1, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING
-        `);
-        for (const c of cacambas) {
-          seed.run(c.id, c.status, c.cliente, c.endereco, c.bairro, c.lat, c.lng);
-        }
-      }
     }
     db.exec('COMMIT');
   } catch (error) {
@@ -212,11 +202,11 @@ export function buscarCacambaPeloNumero(empresa: string, numero: string) {
 }
 
 // O SQLite legado exige volume positivo. O campo não faz parte do cadastro.
-export function cadastrarCacamba(empresa: string, c: Pick<Cacamba, 'id' | 'status' | 'endereco' | 'bairro' | 'lat' | 'lng'>) {
+export function cadastrarCacamba(empresa: string, codigo: string, endereco: string, lat: number | null, lng: number | null) {
   const result = getDatabase(empresa).prepare(`
-    INSERT INTO cacambas (id, volume, status, endereco, bairro, lat, lng)
-    VALUES (?, 1, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING
-  `).run(c.id, c.status, c.endereco, c.bairro, c.lat, c.lng);
+    INSERT INTO cacambas (id, volume, status, endereco, lat, lng)
+    VALUES (?, 1, 'Disponível', ?, ?, ?) ON CONFLICT(id) DO NOTHING
+  `).run(codigo, endereco, lat, lng);
 
   return result.changes > 0;
 }

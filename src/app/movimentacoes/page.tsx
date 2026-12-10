@@ -27,6 +27,7 @@ export default async function Movimentacoes({ searchParams }: {
   const registros = admin && cacamba ? listarRegistrosCampo(conta.empresa, cacamba.id) : [];
   const agora = new Date();
   const data = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(agora);
+  const localizacao = cacamba ? localizacaoCacamba(cacamba) : '';
   const hora = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }).format(agora);
 
   return (
@@ -49,14 +50,14 @@ export default async function Movimentacoes({ searchParams }: {
                 {admin ? <Link className="link" href={'/cacambas/' + cacamba.id}>{cacamba.id}</Link> : cacamba.id}{' '}
                 <StatusPill status={cacamba.status} />
               </h2>
-              <p className="field-notice">Última localização registrada · {localizacaoCacamba(cacamba)}</p>
+              <p className="field-notice">{localizacao ? `Última localização registrada · ${localizacao}` : 'Localização ainda não registrada'}</p>
               <MapaCacamba cacamba={cacamba} deslocamento={deslocamento} />
             </section>
             {deslocamento ? (
               <ChegadaForm key={deslocamento.id} codigo={cacamba.id} {...deslocamento} podeAlterarStatus={admin} />
             ) : (
               <>
-                <SaidaForm key={cacamba.id + (cacamba.atualizadaEm ?? '')} cacamba={cacamba} origem={localizacaoCacamba(cacamba)} />
+                <SaidaForm key={cacamba.id + (cacamba.atualizadaEm ?? '')} cacamba={cacamba} origem={localizacao} />
                 {admin && <details className="card" style={{ marginTop: 18 }}>
                   <summary>Editar informações</summary>
                   <Registro key={cacamba.id + (cacamba.atualizadaEm ?? '')} codigo={cacamba.id} data={data} hora={hora} />
