@@ -196,6 +196,21 @@ export function buscarCacamba(empresa: string, id: string) {
   return registro ? { ...registro } as Cacamba : undefined;
 }
 
+export function buscarCacambaPeloNumero(empresa: string, numero: string) {
+  if (!/^\d{1,32}$/.test(numero)) return { ambigua: false };
+
+  const numeroSemZeros = numero.replace(/^0+(?=\d)/, '');
+  const correspondencias = listarCacambas(empresa).filter(({ id }) => {
+    const digitos = id.match(/\d+$/)?.[0];
+    return digitos?.replace(/^0+(?=\d)/, '') === numeroSemZeros;
+  });
+
+  return {
+    cacamba: correspondencias.length === 1 ? correspondencias[0] : undefined,
+    ambigua: correspondencias.length > 1,
+  };
+}
+
 // O SQLite legado exige volume positivo. O campo não faz parte do cadastro.
 export function cadastrarCacamba(empresa: string, c: Pick<Cacamba, 'id' | 'status' | 'endereco' | 'bairro' | 'lat' | 'lng'>) {
   const result = getDatabase(empresa).prepare(`

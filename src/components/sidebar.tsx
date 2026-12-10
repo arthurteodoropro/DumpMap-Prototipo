@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import Brand from './brand';
 import { usePathname } from 'next/navigation';
 import { useEffect, useId, useRef } from 'react';
 import { LayoutDashboard, Container, MapPinned, Menu, Truck, UserRound, Users, X } from 'lucide-react';
@@ -60,7 +61,7 @@ export function MenuMobile({ campo = false }: { campo?: boolean }) {
         onClick={event => { if (event.target === event.currentTarget) fechar(); }}>
         <div className="menu-drawer-content">
           <div className="menu-drawer-header">
-            <span className="brand">DUMPMAP<span>.</span></span>
+            <Brand />
             <button type="button" className="menu-toggle" aria-label="Fechar menu" autoFocus onClick={fechar}>
               <X size={24} aria-hidden="true" />
             </button>
@@ -72,15 +73,11 @@ export function MenuMobile({ campo = false }: { campo?: boolean }) {
   );
 }
 
-export default function Sidebar({ empresaNome }: { empresaNome: string }) {
+export default function Sidebar() {
   return (
     <aside className="sidebar">
-      <Link href="/dashboard" className="brand">DUMPMAP<span>.</span></Link>
-      <div className="workspace">ESPAÇO DE TRABALHO<br /><strong>{empresaNome}</strong></div>
+      <Link href="/dashboard" className="brand-link"><Brand /></Link>
       <Navegacao />
-      <div className="workspace sidebar-account">
-        <p style={{ color: 'inherit', marginBottom: 8 }}>Administrador</p>
-      </div>
     </aside>
   );
 }

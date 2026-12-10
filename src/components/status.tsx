@@ -1,2 +1,15 @@
-import type {Status} from '@/lib/data';
-export default function StatusPill({status}:{status:Status}){return <span className={'pill '+(status==='Disponível'?'disponivel':status==='Em transporte'?'transporte':status==='Manutenção'?'manutencao':'')}>{status}</span>}
+import type { Status } from '@/lib/data';
+
+const variants = {
+  Locada: 'locada',
+  Disponível: 'disponivel',
+  'Em transporte': 'transporte',
+  Manutenção: 'manutencao',
+} satisfies Record<Status, string>;
+
+export default function StatusPill({ status }: { status: Status | 'Carregado' | 'Descarregado' | null }) {
+  if (!status) return null;
+
+  const variant = status === 'Carregado' || status === 'Descarregado' ? '' : variants[status];
+  return <span className={`pill ${variant}`}>{status}</span>;
+}

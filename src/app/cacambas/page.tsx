@@ -9,7 +9,7 @@ export default async function Cacambas({ searchParams }: { searchParams: Promise
   const conta = await exigirConta('admin');
   const { aviso } = await searchParams;
   return (
-    <AppLayout empresaNome={conta.empresaNome}>
+    <AppLayout>
       <AtualizacaoFrota />
       <div className="heading">
         <div><h1>Caçambas</h1><p>Acompanhe a disponibilidade e o status da sua frota.</p></div>

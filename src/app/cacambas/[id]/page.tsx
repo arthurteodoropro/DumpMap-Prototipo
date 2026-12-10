@@ -43,7 +43,7 @@ export default async function Detalhe({ params, searchParams }: {
   ].sort((a, b) => b.horario.localeCompare(a.horario));
 
   return (
-    <AppLayout empresaNome={conta.empresaNome}>
+    <AppLayout>
       <AtualizacaoFrota />
       <div className="container-detail">
         <Link className="link container-back" href="/cacambas"><ArrowLeft size={16} aria-hidden="true" /> Caçambas</Link>
