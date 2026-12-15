@@ -31,9 +31,9 @@ export default function CacambasTable({ cacambas }: { cacambas: Cacamba[] }) {
         ))}
       </div>
       <input className="search" type="search" aria-label="Buscar por código, cliente ou endereço"
-        placeholder="Buscar por código, cliente ou endereço" value={query}
+        placeholder="Código, cliente ou endereço" value={query}
         onChange={e => setQuery(e.target.value)} style={{ marginBottom: 16 }} />
-      <div className="table-wrap" role="region" aria-label="Lista de caçambas" tabIndex={0}>
+      <div className="table-wrap fleet-table" role="region" aria-label="Lista de caçambas" tabIndex={0}>
         <table>
           <thead>
             <tr>
@@ -49,8 +49,8 @@ export default function CacambasTable({ cacambas }: { cacambas: Cacamba[] }) {
               <tr key={c.id}>
                 <td><Link className="link" href={'/cacambas/' + c.id}>{c.id}</Link></td>
                 <td><StatusPill status={c.status} /></td>
-                <td>{c.cliente || '—'}</td>
-                <td>{c.endereco}<div className="subtle">{c.bairro}</div></td>
+                <td><span className="mobile-label" aria-hidden="true">Cliente</span>{c.cliente || '—'}</td>
+                <td><span className="mobile-label" aria-hidden="true">Localização</span>{c.endereco}<div className="subtle">{c.bairro}</div></td>
                 <td>
                   <Link className="table-action" href={'/cacambas/' + c.id} aria-label={'Ver detalhes da caçamba ' + c.id}>
                     <ChevronRight size={18} aria-hidden="true" />

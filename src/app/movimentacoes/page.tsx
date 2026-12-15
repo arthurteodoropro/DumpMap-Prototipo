@@ -43,7 +43,7 @@ export default async function Movimentacoes({ searchParams }: {
       {numero && !cacamba && !leitura?.ambigua && <p role="alert">Nenhuma caçamba corresponde ao número {numero}. Confira o número ou digite o código completo.</p>}
       {!numero && codigo && !cacamba && <p role="alert">Nenhuma caçamba encontrada com esse código.</p>}
       {cacamba && (
-        <div className={admin ? "split" : undefined}>
+        <div className={admin ? "split" : "field-result"}>
           <div>
             <section className="card" style={{ marginBottom: 18 }}>
               <h2>

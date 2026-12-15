@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import Brand from './brand';
-import Sidebar, { MenuMobile } from './sidebar';
+import Sidebar, { MenuMobile, Navegacao } from './sidebar';
 
 export default function AppLayout({ children, campo = false }: { children: React.ReactNode; campo?: boolean }) {
   if (campo) {
@@ -9,9 +9,7 @@ export default function AppLayout({ children, campo = false }: { children: React
         <a className="skip-link" href="#conteudo">Ir para o conteúdo</a>
         <header className="field-header">
           <Link href="/movimentacoes" className="brand-link"><Brand /></Link>
-          <nav className="field-account-nav" aria-label="Conta">
-            <Link className="btn secondary" href="/perfil">Meu perfil</Link>
-          </nav>
+          <div className="field-account-nav"><Navegacao campo /></div>
           <MenuMobile campo />
         </header>
         <main className="content" id="conteudo" tabIndex={-1}>{children}</main>

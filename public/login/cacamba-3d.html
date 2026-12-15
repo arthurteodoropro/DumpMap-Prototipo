@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caçamba 3D</title>
+<style>
+  html, body { color-scheme: dark; background: transparent; }
+  body { margin: 0; overflow: hidden; }
+  #cacamba-3d { width: 100%; height: 100dvh; cursor: grab; }
+  #cacamba-3d:active { cursor: grabbing; }
+  #cacamba-3d:focus-visible { outline: 2px solid #ff9e57; outline-offset: -3px; }
+  #cacamba-3d canvas { display: block; touch-action: pan-y pinch-zoom !important; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+
+<div id="cacamba-3d" role="group" aria-label="Caçamba de entulho laranja em 3D. Use as setas para girar."></div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const COR = 0xff6a00;            // cor da caçamba
+const LARGURA = 1.8;             // distância entre as laterais
+const DESGASTE = 0;              // 0 = nova, 1 = usada, 2 = bem gasta
+const COR_CONTORNO = 0x5c2200;   // linhas de contorno
+
+const area = document.getElementById('cacamba-3d');
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setClearColor(0x000000, 0);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.needsUpdate = true;
+area.appendChild(renderer.domElement);
+
+const cena = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+
+// sorteio com semente fixa: o desgaste fica igual a cada visita
+let semente = 7;
+const sorte = (a = 0, b = 1) =>
+  a + (b - a) * ((semente = (semente * 16807) % 2147483647) / 2147483647);
+
+// textura de pintura gasta, desenhada no próprio navegador
+function pintura() {
+  const T = 1024, tela = document.createElement('canvas');
+  tela.width = tela.height = T;
+  const c = tela.getContext('2d');
+  c.fillStyle = '#' + new THREE.Color(COR).getHexString();
+  c.fillRect(0, 0, T, T);
+
+  const mancha = (x, y, r, cor) => {
+    const g = c.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(${cor})`);
+    g.addColorStop(1, `rgba(${cor.replace(/[^,]+$/, '0')})`);
+    c.fillStyle = g;
+    c.fillRect(x - r, y - r, 2 * r, 2 * r);
+  };
+  // variações de tom
+  for (let i = 0; i < 260; i++)
+    mancha(sorte(0, T), sorte(0, T), sorte(20, 90),
+           sorte() > 0.5 ? '120,35,0,0.10' : '255,170,90,0.10');
+  // pontos de ferrugem
+  for (let i = 0; i < 45 * DESGASTE; i++) {
+    const x = sorte(0, T), y = sorte(0, T), r = sorte(3, 14);
+    mancha(x, y, r * 2.2, '130,55,10,0.40');
+    c.fillStyle = 'rgba(85,35,10,0.8)';
+    for (let j = 0; j < 9; j++) {
+      c.beginPath();
+      c.arc(x + sorte(-r, r) * 0.6, y + sorte(-r, r) * 0.6, sorte(0.6, r * 0.35), 0, 7);
+      c.fill();
+    }
+  }
+  // riscos
+  for (let i = 0; i < 120 * DESGASTE; i++) {
+    const x = sorte(0, T), y = sorte(0, T), ang = sorte(-0.5, 0.5), comp = sorte(8, 70);
+    c.strokeStyle = sorte() > 0.4 ? 'rgba(255,215,180,0.55)' : 'rgba(80,30,5,0.45)';
+    c.lineWidth = sorte(0.6, 2);
+    c.beginPath();
+    c.moveTo(x, y);
+    c.lineTo(x + Math.cos(ang) * comp, y + Math.sin(ang) * comp);
+    c.stroke();
+  }
+  const textura = new THREE.CanvasTexture(tela);
+  textura.colorSpace = THREE.SRGBColorSpace;
+  textura.wrapS = textura.wrapT = THREE.RepeatWrapping;
+  textura.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return textura;
+}
+
+const tinta = new THREE.MeshStandardMaterial({
+  map: pintura(), vertexColors: true, roughness: 0.65, metalness: 0.1,
+  polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1  // deixa as linhas visíveis
+});
+const traco = new THREE.LineBasicMaterial({ color: COR_CONTORNO, transparent: true, opacity: 0.75 });
+const cacamba = new THREE.Group();
+cena.add(cacamba);
+
+// cria uma peça já posicionada, com textura, sujeira perto do chão e contorno
+function peca(geometria, x = 0, y = 0, z = 0, giro = 0) {
+  geometria.rotateZ(giro);
+  geometria.translate(x, y, z);
+  const pos = geometria.attributes.position, nor = geometria.attributes.normal;
+  const uv = [], cores = [];
+  for (let i = 0; i < pos.count; i++) {
+    const px = pos.getX(i), py = pos.getY(i), pz = pos.getZ(i);
+    const nx = Math.abs(nor.getX(i)), ny = Math.abs(nor.getY(i)), nz = Math.abs(nor.getZ(i));
+    const [u, v] = nz >= nx && nz >= ny ? [px, py] : nx >= ny ? [pz, py] : [px, pz];
+    uv.push(u * 0.36 + 0.5, v * 0.36);
+    const luz = 1 - 0.3 * DESGASTE * Math.max(0, 1 - py / 0.9);
+    cores.push(luz, luz, luz);
+  }
+  geometria.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geometria.setAttribute('color', new THREE.Float32BufferAttribute(cores, 3));
+  const m = new THREE.Mesh(geometria, tinta);
+  m.castShadow = m.receiveShadow = true;
+  m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometria, 30), traco));
+  cacamba.add(m);
+  return m;
+}
+
+// lascas na tinta ao longo de uma borda, mostrando o metal
+const metal = [0x4a2a18, 0x6e6258, 0x8a3c10].map(
+  cor => new THREE.MeshStandardMaterial({ color: cor, roughness: 0.5, metalness: 0.4 }));
+function lascas([x1, y1], [x2, y2], espessura, profundidade, z) {
+  const giro = Math.atan2(y2 - y1, x2 - x1);
+  for (let i = 0; i < 9 * DESGASTE; i++) {
+    const t = sorte(0.03, 0.97);
+    const m = new THREE.Mesh(new THREE.CircleGeometry(sorte(0.012, 0.028), 7), metal[i % 3]);
+    m.scale.set(sorte(1, 2.2), sorte(0.4, 0.8), 1);
+    const x = x1 + (x2 - x1) * t, y = y1 + (y2 - y1) * t;
+    if (i % 2) {            // em cima da borda
+      m.position.set(x - Math.sin(giro) * (espessura / 2 + 0.002),
+                     y + Math.cos(giro) * (espessura / 2 + 0.002),
+                     z + sorte(-0.35, 0.35) * profundidade);
+      m.rotation.set(0, 0, giro);
+      m.rotateX(-Math.PI / 2);
+    } else {                // na face de fora
+      const fora = Math.sign(z) || 1;
+      m.position.set(x, y + sorte(-0.35, 0.35) * espessura, z + fora * (profundidade / 2 + 0.002));
+      m.rotation.set(0, fora > 0 ? 0 : Math.PI, fora * giro);
+    }
+    cacamba.add(m);
+  }
+}
+
+// chapa ou viga que liga dois pontos do perfil (x, y)
+function viga([x1, y1], [x2, y2], espessura, profundidade, z = 0) {
+  peca(new THREE.BoxGeometry(Math.hypot(x2 - x1, y2 - y1), espessura, profundidade),
+       (x1 + x2) / 2, (y1 + y2) / 2, z, Math.atan2(y2 - y1, x2 - x1));
+}
+
+// laterais
+const perfil = [[-1, 0], [1, 0], [2, 1.15], [2, 1.75], [-1.5, 1.75], [-2.1, 1.15], [-2, 1.15]];
+const forma = new THREE.Shape(perfil.map(p => new THREE.Vector2(...p)));
+for (const lado of [-1, 1]) {
+  const z = lado * LARGURA / 2;
+  peca(new THREE.ExtrudeGeometry(forma, { depth: 0.07, bevelEnabled: false }), 0, 0, z - 0.035);
+
+  viga([-1.5, 1.75], [2.03, 1.75], 0.09, 0.15, z);          // borda de cima
+  viga([-2.12, 1.13], [-1.5, 1.75], 0.09, 0.15, z);         // borda inclinada
+  viga([-2.08, 1.15], [2.06, 1.15], 0.13, 0.12, z + lado * 0.08);  // cinta
+  for (const x of [-1.2, 1.2]) {                            // ganchos
+    viga([x, 1.12], [x, 0.94], 0.11, 0.1, z + lado * 0.09);
+  }
+
+  lascas([-1.5, 1.75], [2.03, 1.75], 0.09, 0.15, z);
+  lascas([-2.12, 1.13], [-1.5, 1.75], 0.09, 0.15, z);
+  lascas([-2.08, 1.15], [2.06, 1.15], 0.13, 0.12, z + lado * 0.08);
+
+  // cordões de solda
+  for (const x of [-0.55, 0.55])
+    viga([x, 1.22], [x, 1.69], 0.035, 0.02, z + lado * 0.04);
+}
+
+// fundo e pontas
+viga([-1, 0.03], [1, 0.03], 0.07, LARGURA);
+viga([1, 0.02], [2, 1.15], 0.07, LARGURA);
+viga([-1, 0.02], [-2, 1.15], 0.07, LARGURA);
+viga([2, 1.15], [2, 1.75], 0.07, LARGURA);
+viga([2, 1.72], [2, 1.78], 0.12, LARGURA + 0.15);           // borda da ponta alta
+viga([2.04, 1.09], [2.04, 1.21], 0.1, LARGURA + 0.28);      // cinta da ponta alta
+viga([-2.04, 1.11], [-2.04, 1.19], 0.1, LARGURA);           // borda da ponta baixa
+
+// luzes
+cena.add(new THREE.HemisphereLight(0xffe8d5, 0x524339, 1.3));
+const sol = new THREE.DirectionalLight(0xffe1be, 2.8);
+sol.position.set(-3, 6, 4);
+sol.castShadow = true;
+sol.shadow.mapSize.set(2048, 2048);
+sol.shadow.normalBias = 0.02;
+cena.add(sol);
+const contraluz = new THREE.DirectionalLight(0xffbd85, 1.6);
+contraluz.position.set(3, 4, -4);
+cena.add(contraluz);
+
+// chão invisível que só mostra a sombra
+const chao = new THREE.Mesh(new THREE.PlaneGeometry(20, 20),
+                            new THREE.ShadowMaterial({ opacity: 0.18 }));
+chao.rotation.x = -Math.PI / 2;
+chao.position.y = -0.01;
+chao.receiveShadow = true;
+cena.add(chao);
+
+// girar com mouse ou dedo
+const controle = new OrbitControls(camera, renderer.domElement);
+controle.target.set(0, 0.9, 0);
+controle.enableZoom = false;       // não atrapalha a rolagem com o mouse
+controle.enablePan = false;
+controle.minPolarAngle = Math.PI * 0.2;
+controle.maxPolarAngle = Math.PI * 0.48;
+controle.autoRotateSpeed = 2;      // uma volta em cerca de 30 segundos
+controle.rotateSpeed = 0.65;
+controle.dampingFactor = 0.22;
+
+function desenhar() {
+  renderer.render(cena, camera);
+}
+
+controle.addEventListener('change', desenhar);
+
+const direcao = new THREE.Vector3(-0.45, 0.4, 1).normalize();
+let distancia = 0;
+function ajustarCamera() {
+  const w = area.clientWidth, h = area.clientHeight;
+  if (!w || !h) return;
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  const nova = 9 * Math.max(1, 1.15 / camera.aspect);
+  const atual = distancia ? camera.position.clone().sub(controle.target).normalize() : direcao;
+  camera.position.copy(atual).multiplyScalar(distancia = nova).add(controle.target);
+  controle.update();
+  desenhar();
+}
+
+ajustarCamera();
+new ResizeObserver(ajustarCamera).observe(area);
+
+const movimentoReduzido = matchMedia('(prefers-reduced-motion: reduce)');
+let visivel = false;
+let anterior;
+
+function atualizarRotacao() {
+  const animar = visivel && !document.hidden && !movimentoReduzido.matches;
+  controle.enableDamping = animar;
+  controle.autoRotate = animar;
+  anterior = undefined;
+  renderer.setAnimationLoop(animar ? animarCena : null);
+}
+
+function animarCena(agora) {
+  const segundos = anterior === undefined ? 0 : Math.min((agora - anterior) / 1000, 0.05);
+  anterior = agora;
+  controle.update(segundos);
+}
+
+area.tabIndex = 0;
+area.addEventListener('keydown', (evento) => {
+  if (evento.altKey || evento.ctrlKey || evento.metaKey || evento.shiftKey) return;
+  const passo = Math.PI / 18;
+  switch (evento.key) {
+    case 'ArrowLeft': controle.rotateLeft(passo); break;
+    case 'ArrowRight': controle.rotateLeft(-passo); break;
+    case 'ArrowUp': controle.rotateUp(passo); break;
+    case 'ArrowDown': controle.rotateUp(-passo); break;
+    default: return;
+  }
+  evento.preventDefault();
+});
+document.addEventListener('visibilitychange', atualizarRotacao);
+movimentoReduzido.addEventListener('change', atualizarRotacao);
+new IntersectionObserver(([entrada]) => {
+  visivel = entrada.isIntersecting;
+  atualizarRotacao();
+}).observe(area);
+</script>
+</body>
+</html>

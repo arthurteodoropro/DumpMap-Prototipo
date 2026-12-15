@@ -23,7 +23,7 @@ export default function Consulta({ codigo }: { codigo: string }) {
   }
 
   return (
-    <form className="card" action="/movimentacoes" method="get" style={{ marginBottom: 18 }}>
+    <form className="card field-lookup" action="/movimentacoes" method="get" style={{ marginBottom: 18 }}>
       <label className="field">Código da caçamba
         <input name="codigo" placeholder="CAC-009" defaultValue={codigo} autoCapitalize="characters"
           autoComplete="off" required maxLength={32} pattern="[A-Za-z0-9][A-Za-z0-9\-]{0,31}" />
