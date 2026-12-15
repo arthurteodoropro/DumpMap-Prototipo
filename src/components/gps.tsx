@@ -2,7 +2,11 @@
 
 import { useState } from 'react';
 
-export default function Gps({ onLocalizando }: { onLocalizando: (localizando: boolean) => void }) {
+export default function Gps({ onLocalizando, onCoordenadas, rotulo = 'Anexar localização do GPS' }: {
+  onLocalizando: (localizando: boolean) => void;
+  onCoordenadas?: (coordenadas: GeolocationCoordinates | undefined) => void;
+  rotulo?: string;
+}) {
   const [coordenadas, setCoordenadas] = useState<GeolocationCoordinates>();
   const [aviso, setAviso] = useState('');
   const [localizando, setLocalizando] = useState(false);
@@ -20,6 +24,7 @@ export default function Gps({ onLocalizando }: { onLocalizando: (localizando: bo
     mudarLocalizando(true);
     navigator.geolocation.getCurrentPosition(({ coords }) => {
       setCoordenadas(coords);
+      onCoordenadas?.(coords);
       setAviso('Coordenadas adicionadas ao registro.');
       mudarLocalizando(false);
     }, () => {
@@ -34,10 +39,11 @@ export default function Gps({ onLocalizando }: { onLocalizando: (localizando: bo
       <input type="hidden" name="lng" value={coordenadas?.longitude ?? ''} />
       <div className="field-tools">
         <button className="btn secondary" type="button" disabled={localizando} onClick={localizar}>
-          {localizando ? 'Obtendo localização…' : 'Anexar localização do GPS'}
+          {localizando ? 'Obtendo localização…' : rotulo}
         </button>
         {coordenadas && <button className="btn secondary" type="button" onClick={() => {
           setCoordenadas(undefined);
+          onCoordenadas?.(undefined);
           setAviso('Coordenadas removidas.');
         }}>Remover GPS</button>}
       </div>

@@ -21,7 +21,7 @@ const fieldItems = [
   perfil,
 ];
 
-function Navegacao({ campo = false, fechar }: { campo?: boolean; fechar?: () => void }) {
+export function Navegacao({ campo = false, fechar }: { campo?: boolean; fechar?: () => void }) {
   const path = usePathname();
   return (
     <nav className="nav" aria-label="Navegação principal">
@@ -43,7 +43,7 @@ export function MenuMobile({ campo = false }: { campo?: boolean }) {
   const id = useId();
 
   useEffect(() => {
-    const desktop = window.matchMedia('(width > 750px)');
+    const desktop = window.matchMedia('(width > 920px)');
     const fecharNoDesktop = () => { if (desktop.matches) painel.current?.close(); };
     desktop.addEventListener('change', fecharNoDesktop);
     return () => desktop.removeEventListener('change', fecharNoDesktop);

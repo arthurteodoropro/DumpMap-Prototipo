@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { registrarChegada, registrarEmCampo, registrarSaida } from '@/lib/frota';
 import { ehStatusCacamba, type PontoMapa } from '@/lib/data';
+import { coordenadas } from '@/lib/coordenadas';
 import { exigirConta } from '@/lib/sessao-operador';
 
 function atualizarFrota(codigo: string) {
@@ -13,16 +14,6 @@ function atualizarFrota(codigo: string) {
   revalidatePath('/dashboard');
   revalidatePath('/mapa');
   revalidatePath('/locacoes/nova');
-}
-
-function coordenadas(form: FormData, campoLat = 'lat', campoLng = 'lng') {
-  const latitude = String(form.get(campoLat) ?? '').trim();
-  const longitude = String(form.get(campoLng) ?? '').trim();
-  if (!latitude && !longitude) return { lat: null, lng: null };
-  const lat = Number(latitude);
-  const lng = Number(longitude);
-  if (latitude && longitude && Number.isFinite(lat) && Math.abs(lat) <= 90 &&
-      Number.isFinite(lng) && Math.abs(lng) <= 180) return { lat, lng };
 }
 
 function codigoValido(codigo: string) {

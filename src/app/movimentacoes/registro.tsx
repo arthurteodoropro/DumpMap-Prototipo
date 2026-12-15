@@ -3,7 +3,7 @@
 import { useActionState, useState } from 'react';
 import { statusCacamba } from '@/lib/data';
 import { salvarRegistroCampo } from './actions';
-import Gps from './gps';
+import Gps from '@/components/gps';
 
 export default function Registro({ codigo, data, hora }: { codigo: string; data: string; hora: string }) {
   const [erro, action, pendente] = useActionState(salvarRegistroCampo.bind(null, codigo), '');

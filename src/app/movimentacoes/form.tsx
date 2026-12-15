@@ -4,7 +4,7 @@ import { useActionState, useState } from 'react';
 import DynamicMap from '@/components/dynamic-map';
 import { statusCacamba, type Cacamba, type PontoMapa } from '@/lib/data';
 import { salvarChegada, salvarSaida } from './actions';
-import Gps from './gps';
+import Gps from '@/components/gps';
 
 export function SaidaForm({ cacamba, origem }: { cacamba: Cacamba; origem: string }) {
   const [erro, action, pendente] = useActionState(salvarSaida.bind(null, cacamba.id, origem), '');

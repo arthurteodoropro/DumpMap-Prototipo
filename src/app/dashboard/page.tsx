@@ -1,6 +1,6 @@
 import { exigirConta } from '@/lib/sessao-operador';
 import Link from 'next/link';
-import { MapPinned, Plus } from 'lucide-react';
+import { MapPinned, Truck } from 'lucide-react';
 import StatusPill from '@/components/status';
 import AtualizacaoFrota from '@/components/atualizacao-frota';
 import { etapas, formatarHorario } from '@/lib/movimentacoes';
@@ -47,6 +47,12 @@ export default async function Dashboard() {
     cor: `var(${cores[i]})`,
     proporcao: total ? metrica.value / total : 0,
   }));
+  let acumulado = 0;
+  const fatias = distribuicao.filter(item => item.value > 0).map(item => {
+    const inicio = acumulado / total;
+    acumulado += item.value;
+    return `${item.cor} ${inicio * 100}% ${(acumulado / total) * 100}%`;
+  });
   const codigosAtivos = new Set(frota.map(cacamba => cacamba.id));
 
   return (
@@ -57,7 +63,7 @@ export default async function Dashboard() {
           <h1>Painel geral</h1>
           <p>Status da frota e registros de campo.</p>
         </div>
-        <Link href="/locacoes/nova" className="btn"><Plus size={17} aria-hidden="true" /> Nova locação</Link>
+        <Link href="/locacoes/nova" className="btn"><Truck size={17} aria-hidden="true" /> Transportar</Link>
       </div>
       <section className="card fleet-overview" aria-labelledby="frota-titulo">
         <header className="fleet-overview-header">
@@ -78,11 +84,8 @@ export default async function Dashboard() {
           <h2>Distribuição da frota</h2>
           {total === 0 ? <p>Nenhuma caçamba cadastrada na frota.</p> : (
             <figure className="fleet-distribution" aria-label="Distribuição das caçambas por status">
-              <div className="fleet-track" aria-hidden="true">
-                {distribuicao.map(item => (
-                  <span key={item.label} style={{ flexGrow: item.value, background: item.cor }} />
-                ))}
-              </div>
+              <div className="fleet-pie" aria-hidden="true"
+                style={{ background: fatias.length === 1 ? distribuicao.find(item => item.value > 0)?.cor : `conic-gradient(${fatias.join(', ')})` }} />
               <figcaption className="fleet-legend">
                 <ul>
                   {distribuicao.map(item => (

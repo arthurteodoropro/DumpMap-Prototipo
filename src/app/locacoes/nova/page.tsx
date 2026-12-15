@@ -19,7 +19,7 @@ export default async function NovaLocacao({ searchParams }: {
     <AppLayout>
       <div className="heading">
         <div>
-          <h1>Nova locação</h1>
+          <h1>Transportar</h1>
           <p>Selecione uma caçamba e informe o endereço de entrega.</p>
         </div>
         <Link className="btn secondary" href="/dashboard">← Voltar</Link>

@@ -159,8 +159,8 @@ export default function MapView({ cacambas, compacto = false, destino, seleciona
                 <Pane name="limites-locais" style={{ zIndex: 180 }}>
                   <GeoJSON data={limites} interactive={false} attribution="Limites cartográficos: Natural Earth"
                     style={feicao => ({
-                      color: '#71877c', weight: 1,
-                      fillColor: '#20312a', fillOpacity: feicao?.properties?.nivel === 'pais' ? .65 : 0,
+                      color: '#997357', weight: 1,
+                      fillColor: '#ead6c5', fillOpacity: feicao?.properties?.nivel === 'pais' ? .65 : 0,
                     })} />
                 </Pane>
               )}
