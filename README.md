@@ -1,50 +1,47 @@
-# DumpMap — Protótipo SaaS
+# DumpMap
 
-O DumpMap é um protótipo de gestão de caçambas. O cadastro de equipamentos e a criação de locações já salvam dados no SQLite.
+Gestão de caçambas com Next.js, Supabase Auth e PostgreSQL. A instalação começa vazia, sem importar dados locais.
 
-## Rodar no Codespaces ou localmente
+## Configuração e deploy
 
-Requer Node.js 22.13 ou superior.
+1. Use Node.js 22 e execute `npm ci`. Copie `.env.example` para `.env.local` e preencha as chaves do projeto. Mantenha `SUPABASE_SECRET_KEY` exclusivamente no servidor. Ela permite criar e excluir usuários no Auth. A aplicação usa a chave publicável e a sessão do usuário para as consultas e operações de frota.
+2. A migration em `supabase/migrations` já foi aplicada a `elptkmgnupulddgvpcrh`. Em outro projeto vazio, use `supabase link --project-ref <ref>` e `supabase db push`. Mantenha o schema `dumpmap` fora dos schemas expostos pela Data API.
+3. Habilite login por e-mail e senha. Desative o cadastro público no Supabase Auth para reservar o provisionamento à administração. Usuários sem perfil não têm acesso aos dados.
+4. Na Vercel, configure as variáveis do exemplo em **dumpmap-prototipo → Settings → Environment Variables** para Preview e Production. Marque a chave secreta como Sensitive. Use o preset Next.js, diretório raiz e `npm run build`. Publique apenas previews de código confiável com acesso a segredos. Prefira um projeto separado para testes com dados persistentes.
+5. Execute `npm run dev` e abra http://localhost:3000. O contato de suporte é opcional.
 
-```bash
-npm install
-npm run dev
+## Primeira empresa
+
+No painel Authentication, crie e confirme o usuário administrador. Substitua o UUID e os nomes abaixo e execute no SQL Editor do projeto. O comando cria a empresa somente se o usuário existir. Repita para cada empresa com uma conta diferente.
+
+```sql
+with conta as (
+  select id,email from auth.users where id = '<UUID_DO_USUARIO>'::uuid
+), nova as (
+  insert into public.empresas(nome) select 'Nome da empresa' from conta returning id
+)
+insert into public.perfis(usuario,empresa,nome,email,perfil)
+select conta.id,nova.id,'Nome do administrador',conta.email,'admin'
+from conta cross join nova returning usuario,empresa;
 ```
 
-Abra a porta 3000 do Codespaces ou acesse http://localhost:3000.
+O administrador mantém a equipe em **Funcionários**. O Auth cria a conta e o trigger valida o administrador e vincula o perfil na mesma transação. Remover um funcionário exclui a conta do Auth e seu perfil. O histórico mantém o nome e o e-mail registrados. Cada conta pertence a uma única empresa.
+
+As políticas RLS liberam o painel e o histórico para administradores da empresa. Funcionários consultam equipamentos por código ou número e registram saídas e chegadas. As funções internas usam `auth.uid()` para resolver empresa e permissões. Cada alteração bloqueia a linha da caçamba até o fim da transação.
+
+## Verificação
+
+Para testar login e permissões com Auth e PostgREST simulados, gere um build local sem variáveis NEXT_PUBLIC_SUPABASE_* definidas no ambiente ou em arquivos .env e execute `node tests/auth.mjs`. O teste usa as portas locais 3310 e 3311.
+
+Execute `npm run lint`, `npx tsc --noEmit` e `npm run build`. Execute `supabase/tests/fluxos.sql` como postgres no SQL Editor em uma única chamada. O teste cria identidades temporárias, alterna para o papel authenticated e termina com rollback. Verifica isolamento entre empresas, permissões, renomeação, arquivamento, locação, deslocamento e reversão de falhas.
 
 ## Cadastro de caçambas
 
 Em **Caçambas → Cadastrar caçamba**, digite o código ou use **Ler código pela câmera** para preencher o campo. Informe o endereço atual ou selecione **Usar minha localização** para registrar a posição do dispositivo no mapa. O código é único e salvo em maiúsculas. A caçamba começa como **Disponível** na localização informada.
 
-O servidor salva os registros no SQLite em `.dumpmap/frota.sqlite`. Use `DUMPMAP_DB_PATH` para definir outro caminho. Um banco novo começa com a frota vazia. O arquivo fica fora do Git e mantém os cadastros entre reinicializações do servidor.
-
 ## Locações
 
 Em **Painel geral → Transportar**, selecione uma caçamba disponível e informe o cliente e o endereço de entrega. Ao salvar, a caçamba passa para **Locada** e o endereço de entrega aparece nos detalhes da locação.
-
-## Acesso e perfis
-
-Copie `.env.example` para `.env.local`, preencha `DUMPMAP_ADMIN_EMAIL` e `DUMPMAP_ADMIN_SENHA` e reinicie o servidor. Use o e-mail e a senha na tela inicial.
-
-- **Administrador** acompanha a frota no painel e no mapa, administra caçambas e funcionários, cria locações e registra movimentações. O painel, a listagem, os detalhes e o mapa atualizam a cada cinco segundos enquanto a aba está visível.
-- **Funcionário** entra com o e-mail e a senha inicial cadastrados em **Funcionários**. Em **Meu perfil**, o funcionário consulta seu nome, e-mail e tipo de acesso. Remover o acesso invalida as sessões do funcionário. A conta legada continua disponível para operação quando `DUMPMAP_OPERADOR` contém um e-mail e `DUMPMAP_SENHA` está preenchida.
-
-Para renovar o acesso de um funcionário, remova a conta e cadastre o mesmo e-mail com a nova senha. O login pode exibir um contato de suporte configurado em `DUMPMAP_SUPORTE_EMAIL`.
-
-## Empresas e isolamento dos dados
-
-A conta em `DUMPMAP_ADMIN_EMAIL` é administradora da empresa principal. Defina seu nome em `DUMPMAP_EMPRESA_NOME`. A frota, as locações, o histórico e os funcionários já cadastrados pertencem a essa empresa.
-
-Para cadastrar outra empresa, acrescente uma entrada a `DUMPMAP_EMPRESAS` em `.env.local` e reinicie o servidor:
-
-```dotenv
-DUMPMAP_EMPRESAS='[{"id":"empresa-b","nome":"Empresa B","email":"gestora@empresa-b.example","senha":"substitua-esta-senha"}]'
-```
-
-Use um e-mail exclusivo para cada conta e mantenha o `id` da empresa estável mesmo se o e-mail administrativo mudar. A nova empresa começa com a frota vazia. Seu administrador cadastra as próprias caçambas e os próprios funcionários pelo painel. Ao entrar, cada funcionário acessa a frota da empresa que o cadastrou.
-
-As contas e sessões ficam no banco principal. A frota, as locações e o histórico de cada empresa adicional ficam em um banco SQLite próprio, no diretório `<caminho-do-banco-principal>.empresas/`. Ao mover ou copiar os dados do ambiente, inclua o banco principal e esse diretório.
 
 ## Movimentações
 
@@ -53,8 +50,6 @@ Em **Movimentações**, digite o código da caçamba ou selecione **Ler número 
 Quando o destino é a sede, a chegada encerra a locação ativa, se houver, e libera a caçamba como **Disponível**. Nos demais endereços, a chegada registrada pelo funcionário marca a caçamba como **Locada**. A administração pode selecionar outro status quando confirma a chegada. O próximo deslocamento começa no endereço em que a caçamba chegou.
 
 A leitura dos números requer HTTPS ou localhost e permissão de câmera. O reconhecimento é executado no navegador, que baixa os arquivos do Tesseract.js ao abrir o leitor. Para administradores, a opção **Editar informações** permite registrar somente status e localização, com data, hora e GPS opcional. Somente administradores consultam o histórico, que identifica o responsável de cada saída e chegada.
-
-Stack: Next.js App Router, TypeScript, Tailwind, Leaflet e SQLite.
 
 ## Mapa de localização
 

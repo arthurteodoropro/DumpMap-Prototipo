@@ -2,7 +2,7 @@ import Link from 'next/link';
 import MapaCacamba from '@/components/mapa-cacamba';
 import AppLayout from '@/components/layout';
 import StatusPill from '@/components/status';
-import { buscarCacamba, buscarCacambaPeloNumero, buscarDeslocamentoAtivo, listarMovimentacoes, listarRegistrosCampo } from '@/lib/frota';
+import { buscarCacamba, buscarCacambaPeloNumero, listarMovimentacoes, listarRegistrosCampo } from '@/lib/frota';
 import { localizacaoCacamba } from '@/lib/data';
 import { etapas, formatarHorario } from '@/lib/movimentacoes';
 import { exigirConta } from '@/lib/sessao-operador';
@@ -18,13 +18,13 @@ export default async function Movimentacoes({ searchParams }: {
   const params = await searchParams;
   const codigo = typeof params.codigo === 'string' ? params.codigo.trim().toUpperCase() : '';
   const numero = typeof params.numero === 'string' && /^\d{1,32}$/.test(params.numero) ? params.numero : '';
-  const leitura = numero ? buscarCacambaPeloNumero(conta.empresa, numero) : undefined;
+  const leitura = numero ? await buscarCacambaPeloNumero(numero) : undefined;
   const cacamba = leitura
     ? leitura.cacamba
-    : /^[A-Z0-9][A-Z0-9-]{0,31}$/.test(codigo) ? buscarCacamba(conta.empresa, codigo) : undefined;
-  const deslocamento = cacamba ? buscarDeslocamentoAtivo(conta.empresa, cacamba.id) : undefined;
-  const historico = admin && cacamba ? listarMovimentacoes(conta.empresa, cacamba.id) : [];
-  const registros = admin && cacamba ? listarRegistrosCampo(conta.empresa, cacamba.id) : [];
+    : /^[A-Z0-9][A-Z0-9-]{0,31}$/.test(codigo) ? await buscarCacamba(codigo) : undefined;
+  const deslocamento = cacamba?.viagem ?? undefined;
+  const historico = admin && cacamba ? await listarMovimentacoes(cacamba.id) : [];
+  const registros = admin && cacamba ? await listarRegistrosCampo(cacamba.id) : [];
   const agora = new Date();
   const data = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(agora);
   const localizacao = cacamba ? localizacaoCacamba(cacamba) : '';

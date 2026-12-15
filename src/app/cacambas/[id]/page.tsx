@@ -6,7 +6,7 @@ import AppLayout from '@/components/layout';
 import AtualizacaoFrota from '@/components/atualizacao-frota';
 import StatusPill from '@/components/status';
 import { localizacaoCacamba } from '@/lib/data';
-import { buscarCacamba, buscarDeslocamentoAtivo, listarMovimentacoes, listarRegistrosCampo, temLocacaoAtiva } from '@/lib/frota';
+import { buscarCacamba, listarMovimentacoes, listarRegistrosCampo } from '@/lib/frota';
 import { etapas, formatarHorario } from '@/lib/movimentacoes';
 import { exigirConta } from '@/lib/sessao-operador';
 import EditarCacamba from './editar';
@@ -15,16 +15,16 @@ export default async function Detalhe({ params, searchParams }: {
   params: Promise<{ id: string }>;
   searchParams: Promise<{ aviso?: string }>;
 }) {
-  const conta = await exigirConta('admin');
+  await exigirConta('admin');
   const { id } = await params;
   const { aviso } = await searchParams;
-  const cacamba = buscarCacamba(conta.empresa, id);
+  const cacamba = await buscarCacamba(id);
   if (!cacamba) notFound();
 
-  const temLocacao = temLocacaoAtiva(conta.empresa, id);
-  const deslocamento = buscarDeslocamentoAtivo(conta.empresa, id);
+  const temLocacao = Boolean(cacamba.enderecoEntrega);
+  const deslocamento = cacamba?.viagem ?? undefined;
   const historico = [
-    ...listarRegistrosCampo(conta.empresa, id).map(registro => ({
+    ...(await listarRegistrosCampo(id)).map(registro => ({
       chave: 'campo-' + registro.id,
       titulo: registro.evento ?? registro.status ?? registro.carga,
       status: registro.evento ? registro.status : null,
@@ -32,7 +32,7 @@ export default async function Detalhe({ params, searchParams }: {
       horario: registro.horario,
       responsavel: registro.responsavel,
     })),
-    ...listarMovimentacoes(conta.empresa, id).map(movimentacao => ({
+    ...(await listarMovimentacoes(id)).map(movimentacao => ({
       chave: `${movimentacao.locacaoId}-${movimentacao.etapa}`,
       titulo: etapas[movimentacao.etapa - 1].titulo,
       status: etapas[movimentacao.etapa - 1].status,

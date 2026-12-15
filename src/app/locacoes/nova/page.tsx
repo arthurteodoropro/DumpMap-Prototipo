@@ -9,10 +9,10 @@ export const dynamic = 'force-dynamic';
 export default async function NovaLocacao({ searchParams }: {
   searchParams: Promise<{ codigo?: string | string[] }>;
 }) {
-  const conta = await exigirConta('admin');
+  await exigirConta('admin');
 
   const { codigo } = await searchParams;
-  const disponiveis = listarCacambasDisponiveis(conta.empresa);
+  const disponiveis = await listarCacambasDisponiveis();
   const selecionada = disponiveis.find(c => c.id === codigo);
 
   return (

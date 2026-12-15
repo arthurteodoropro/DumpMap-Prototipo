@@ -21,7 +21,7 @@ function codigoValido(codigo: string) {
 }
 
 export async function salvarSaida(codigo: string, origem: string, _previous: string, form: FormData) {
-  const operador = await exigirConta();
+  await exigirConta();
   if (!codigoValido(codigo) || typeof origem !== 'string' || origem.length > 400) return 'Consulte a caçamba novamente.';
   const campoDestino = form.get('destino');
   const endereco = typeof campoDestino === 'string' ? campoDestino.trim() : '';
@@ -32,7 +32,7 @@ export async function salvarSaida(codigo: string, origem: string, _previous: str
   const destino = endereco || (ponto && `Ponto no mapa (${ponto.map(valor => valor.toFixed(5)).join(', ')})`);
   if (!destino) return 'Informe o endereço ou marque um ponto no mapa.';
   const sede = form.get('sede') === 'on';
-  if (!registrarSaida(operador.empresa, codigo, operador, origem, destino, sede, ponto)) {
+  if (!await registrarSaida(codigo, origem, destino, sede, ponto)) {
     return 'A localização ou a movimentação da caçamba mudou. Consulte o código novamente.';
   }
   atualizarFrota(codigo);
@@ -46,7 +46,7 @@ export async function salvarChegada(codigo: string, id: number, _previous: strin
   if (!ehStatusCacamba(status) || status === 'Em transporte') return 'Selecione o status na chegada.';
   const gps = coordenadas(form);
   if (!gps) return 'Informe coordenadas válidas.';
-  if (!registrarChegada(operador.empresa, codigo, id, operador, status, gps.lat, gps.lng)) {
+  if (!await registrarChegada(codigo, id, status, gps.lat, gps.lng)) {
     return 'Esta movimentação já mudou. Consulte a caçamba novamente.';
   }
   atualizarFrota(codigo);
@@ -54,7 +54,7 @@ export async function salvarChegada(codigo: string, id: number, _previous: strin
 }
 
 export async function salvarRegistroCampo(codigo: string, _previous: string, form: FormData) {
-  const operador = await exigirConta('admin');
+  await exigirConta('admin');
   const data = form.get('data');
   const hora = form.get('hora');
   const local = String(form.get('local') ?? '').trim();
@@ -74,7 +74,7 @@ export async function salvarRegistroCampo(codigo: string, _previous: string, for
   if (!ehStatusCacamba(status)) return 'Selecione o status da caçamba.';
   if (!gps) return 'Informe coordenadas válidas.';
 
-  if (!registrarEmCampo(operador.empresa, { codigo, operador, horario: horario.toISOString(), local, status, ...gps })) {
+  if (!await registrarEmCampo({ codigo, horario: horario.toISOString(), local, status, ...gps })) {
     return 'Esta caçamba não está disponível para registro. Consulte o código novamente.';
   }
   atualizarFrota(codigo);

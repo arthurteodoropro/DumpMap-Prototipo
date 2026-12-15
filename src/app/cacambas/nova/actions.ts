@@ -7,7 +7,7 @@ import { coordenadas } from '@/lib/coordenadas';
 import { cadastrarCacamba } from '@/lib/frota';
 
 export async function salvarCacamba(_previous: string, formData: FormData): Promise<string> {
-  const conta = await exigirConta('admin');
+  await exigirConta('admin');
   const codigo = formData.get('codigo');
   const id = typeof codigo === 'string' ? codigo.trim().toUpperCase() : '';
   const local = formData.get('endereco');
@@ -26,7 +26,7 @@ export async function salvarCacamba(_previous: string, formData: FormData): Prom
   }
 
   try {
-    if (!cadastrarCacamba(conta.empresa, id, endereco, lat, lng)) {
+    if (!await cadastrarCacamba(id, endereco, lat, lng)) {
       return 'Já existe uma caçamba com esse código.';
     }
   } catch (error) {

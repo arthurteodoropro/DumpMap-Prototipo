@@ -6,7 +6,7 @@ import { redirect } from 'next/navigation';
 import { criarLocacao } from '@/lib/frota';
 
 export async function salvarLocacao(_previous: string, formData: FormData): Promise<string> {
-  const conta = await exigirConta('admin');
+  await exigirConta('admin');
   function field(name: string) {
     const value = formData.get(name);
     return typeof value === 'string' ? value.trim() : '';
@@ -21,7 +21,7 @@ export async function salvarLocacao(_previous: string, formData: FormData): Prom
   if (!enderecoEntrega || enderecoEntrega.length > 200) return 'Informe um endereço de até 200 caracteres.';
 
   try {
-    if (!criarLocacao(conta.empresa, { cacambaId, cliente, enderecoEntrega })) {
+    if (!await criarLocacao({ cacambaId, cliente, enderecoEntrega })) {
       return 'Esta caçamba não está mais disponível. Abra o formulário novamente e selecione outra.';
     }
   } catch (error) {

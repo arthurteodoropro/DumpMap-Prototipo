@@ -10,8 +10,8 @@ const avisos = {
 };
 
 export default async function Funcionarios({ searchParams }: { searchParams: Promise<{ aviso?: string }> }) {
-  const conta = await exigirConta('admin');
-  const funcionarios = listarFuncionarios(conta.empresa);
+  await exigirConta('admin');
+  const funcionarios = await listarFuncionarios();
   const { aviso } = await searchParams;
 
   return (

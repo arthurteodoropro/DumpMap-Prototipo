@@ -1,99 +1,83 @@
-import { createHash, createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import 'server-only';
+import { createClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { empresaPrincipal, empresasConfiguradas } from './empresas';
-import { getDatabase } from './frota';
+import { cache } from 'react';
+import { banco, opcoes, prazo, url } from './supabase';
 
 type Perfil = 'admin' | 'funcionario';
-type Origem = 'admin' | 'operador' | 'equipe';
 type Conta = {
-  email: string; nome?: string; perfil: Perfil; empresa: string; empresaNome: string;
+  usuario: string; email: string; nome: string; perfil: Perfil; empresa: string; empresaNome: string;
 };
-const nomeCookie = 'dumpmap_sessao';
-const digest = (value: string) => createHash('sha256').update(value).digest('hex');
-const prova = (credencial: string, token: string) => createHmac('sha256', token).update(credencial).digest('hex');
-const emailOperador = () => process.env.DUMPMAP_OPERADOR?.trim().toLowerCase();
 
-function verificarSenha(senha: string, registro: string) {
-  const [salt, hash] = registro.split(':');
-  return timingSafeEqual(scryptSync(senha, salt, 64), Buffer.from(hash, 'hex'));
+function administracao() {
+  const secret = process.env.SUPABASE_SECRET_KEY;
+  if (!secret) throw new Error('SUPABASE_SECRET_KEY ausente no servidor.');
+  return createClient(url, secret, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  }).auth.admin;
 }
 
-function funcionario(email: string) {
-  return getDatabase(empresaPrincipal).prepare('SELECT nome, senha, empresa_id AS empresa FROM funcionarios WHERE email = ?')
-    .get(email) as { nome: string; senha: string; empresa: string } | undefined;
+export async function cadastrarFuncionario(email: string, nome: string, senha: string) {
+  const { usuario, empresa } = await exigirConta('admin');
+  const { error } = await administracao().createUser({
+    email, password: senha, email_confirm: true,
+    app_metadata: { dumpmap: { admin: usuario, empresa, nome } },
+  });
+  if (error && !['email_exists', 'user_already_exists'].includes(error.code ?? '')) {
+    throw new Error('Falha no cadastro pelo Auth.');
+  }
+  return !error;
 }
 
-export function cadastrarFuncionario(empresa: string, email: string, nome: string, senha: string) {
-  if (email === emailOperador() || empresasConfiguradas().some(item => item.email === email)) return false;
-  const salt = randomBytes(16).toString('hex');
-  const registro = salt + ':' + scryptSync(senha, salt, 64).toString('hex');
-  return !!getDatabase(empresaPrincipal).prepare(`
-    INSERT INTO funcionarios (email, nome, senha, empresa_id) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING
-  `).run(email, nome, registro, empresa).changes;
+export async function listarFuncionarios() {
+  const { empresa } = await exigirConta('admin');
+  const { data } = await (await banco()).from('perfis').select('nome,email')
+    .eq('empresa', empresa).eq('perfil', 'funcionario').order('nome').order('email').throwOnError();
+  return data as { nome: string; email: string }[];
 }
 
-export function listarFuncionarios(empresa: string) {
-  return getDatabase(empresaPrincipal).prepare('SELECT nome, email FROM funcionarios WHERE empresa_id = ? ORDER BY nome, email')
-    .all(empresa) as { nome: string; email: string }[];
+export async function removerFuncionario(email: string) {
+  const { empresa } = await exigirConta('admin');
+  const { data } = await (await banco()).from('perfis').select('usuario')
+    .eq('empresa', empresa).eq('perfil', 'funcionario').eq('email', email).maybeSingle().throwOnError();
+  if (!data) return false;
+  const { error } = await administracao().deleteUser(data.usuario);
+  return !error;
 }
 
-export function removerFuncionario(empresa: string, email: string) {
-  return !!getDatabase(empresaPrincipal).prepare('DELETE FROM funcionarios WHERE empresa_id = ? AND email = ?')
-    .run(empresa, email).changes;
+async function perfilAtual(db: Awaited<ReturnType<typeof banco>>, usuario: string): Promise<Conta | undefined> {
+  const { data } = await db.from('perfis').select('usuario,email,nome,perfil,empresa,empresas(nome)')
+    .eq('usuario', usuario).maybeSingle<{ empresas: { nome: string } } & Omit<Conta, 'empresaNome'>>().throwOnError();
+  if (data) {
+    const { empresas, ...perfil } = data;
+    return { ...perfil, empresaNome: empresas.nome };
+  }
 }
 
 export async function iniciarSessao(email: string, senha: string, lembrar: boolean) {
   if (!email || email.length > 254 || !senha || senha.length > 128) return;
-  const empresas = empresasConfiguradas();
-  const admin = empresas.find(empresa => empresa.email === email);
-  const legado = email === emailOperador();
-  const equipe = admin || legado ? undefined : funcionario(email);
-  const origem: Origem = admin ? 'admin' : legado ? 'operador' : 'equipe';
-  const empresa = admin?.id ?? equipe?.empresa ?? empresaPrincipal;
-  if (!empresas.some(item => item.id === empresa)) return;
-
-  const credencial = admin ? admin.senha : legado ? process.env.DUMPMAP_SENHA : equipe?.senha;
-  if (!credencial || !(equipe
-    ? verificarSenha(senha, credencial)
-    : timingSafeEqual(Buffer.from(digest(senha)), Buffer.from(digest(credencial))))) return;
-
-  const token = randomBytes(32).toString('hex');
-  const agora = Math.floor(Date.now() / 1000);
-  const duracao = lembrar ? 7 * 86400 : 8 * 3600;
-  const db = getDatabase(empresaPrincipal);
-  db.prepare('DELETE FROM sessoes WHERE expira_em <= ?').run(agora);
-  db.prepare(`
-    INSERT INTO sessoes (token_hash, email, origem, credencial, expira_em, empresa_id)
-    VALUES (?, ?, ?, ?, ?, ?)
-  `).run(digest(token), email, origem, prova(credencial, token), agora + duracao, empresa);
-  (await cookies()).set(nomeCookie, token, {
-    httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production',
-    path: '/', ...(lembrar ? { maxAge: duracao } : {}),
-  });
-  return origem === 'admin' ? '/dashboard' : '/movimentacoes';
-}
-
-export async function contaLogada(): Promise<Conta | undefined> {
-  const token = (await cookies()).get(nomeCookie)?.value;
-  if (!token || !/^[a-f0-9]{64}$/.test(token)) return;
-  const sessao = getDatabase(empresaPrincipal).prepare(`
-    SELECT email, origem, credencial, empresa_id AS empresa FROM sessoes WHERE token_hash = ? AND expira_em > ?
-  `).get(digest(token), Math.floor(Date.now() / 1000)) as
-    { email: string; origem: Origem; credencial: string; empresa: string } | undefined;
-  if (!sessao) return;
-
-  const { email, origem, empresa } = sessao;
-  const configurada = empresasConfiguradas().find(item => item.id === empresa);
-  if (!configurada) return;
-  const cadastro = origem === 'equipe' ? funcionario(email) : undefined;
-  const credencial = origem === 'admin' ? (email === configurada.email && configurada.senha)
-    : origem === 'operador' ? (empresa === empresaPrincipal && email === emailOperador() && process.env.DUMPMAP_SENHA)
-    : (cadastro?.empresa === empresa && cadastro.senha);
-  if (credencial && prova(credencial, token) === sessao.credencial) {
-    return { email, nome: cadastro?.nome, empresa, empresaNome: configurada.nome, perfil: origem === 'admin' ? 'admin' : 'funcionario' };
+  const db = await banco(lembrar);
+  const { data, error } = await db.auth.signInWithPassword({ email, password: senha });
+  if (error || !data.user) return;
+  const conta = await perfilAtual(db, data.user.id);
+  if (!conta) {
+    await db.auth.signOut({ scope: 'local' });
+    return;
   }
+  const jar = await cookies();
+  const limite = Date.now() + (lembrar ? 168 : 8) * 3600000;
+  jar.set(prazo, String(limite), opcoes({}, lembrar));
+  jar.set('dumpmap_lembrar', lembrar ? '1' : '0', opcoes({}, lembrar));
+  return conta.perfil === 'admin' ? '/dashboard' : '/movimentacoes';
 }
+
+export const contaLogada = cache(async () => {
+  if (!(Number((await cookies()).get(prazo)?.value) > Date.now())) return;
+  const db = await banco();
+  const { data: { user } } = await db.auth.getUser();
+  if (user) return perfilAtual(db, user.id);
+});
 
 export async function exigirConta(perfil?: Perfil) {
   const conta = await contaLogada();
@@ -103,10 +87,8 @@ export async function exigirConta(perfil?: Perfil) {
 }
 
 export async function encerrarSessao() {
-  const store = await cookies();
-  const token = store.get(nomeCookie)?.value;
-  if (token && /^[a-f0-9]{64}$/.test(token)) {
-    getDatabase(empresaPrincipal).prepare('DELETE FROM sessoes WHERE token_hash = ?').run(digest(token));
-  }
-  store.delete(nomeCookie);
+  const jar = await cookies();
+  await (await banco()).auth.signOut({ scope: 'local' });
+  jar.delete(prazo);
+  jar.delete('dumpmap_lembrar');
 }

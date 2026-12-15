@@ -5,8 +5,8 @@ import { listarCacambas } from '@/lib/frota';
 import { exigirConta } from '@/lib/sessao-operador';
 
 export default async function Mapa() {
-  const conta = await exigirConta('admin');
-  const cacambas = listarCacambas(conta.empresa);
+  await exigirConta('admin');
+  const cacambas = await listarCacambas();
 
   return (
     <AppLayout>

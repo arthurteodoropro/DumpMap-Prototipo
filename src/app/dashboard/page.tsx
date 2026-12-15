@@ -11,11 +11,13 @@ import { listarCacambas, listarMovimentacoes, listarRegistrosCampo } from '@/lib
 export const dynamic = 'force-dynamic';
 
 export default async function Dashboard() {
-  const conta = await exigirConta('admin');
+  await exigirConta('admin');
 
-  const frota = listarCacambas(conta.empresa);
+  const [frota, registros, movimentos] = await Promise.all([
+    listarCacambas(), listarRegistrosCampo(), listarMovimentacoes(),
+  ]);
   const recentes = [
-    ...listarRegistrosCampo(conta.empresa).slice(0, 5).map(registro => ({
+    ...registros.slice(0, 5).map(registro => ({
       chave: 'campo-' + registro.id,
       codigo: registro.codigo,
       evento: registro.evento ?? 'Atualização de campo',
@@ -24,7 +26,7 @@ export default async function Dashboard() {
       horario: registro.horario,
       responsavel: registro.responsavel,
     })),
-    ...listarMovimentacoes(conta.empresa).map(registro => ({
+    ...movimentos.map(registro => ({
       chave: `${registro.locacaoId}-${registro.etapa}`,
       codigo: registro.codigo,
       evento: etapas[registro.etapa - 1].titulo,
@@ -47,10 +49,10 @@ export default async function Dashboard() {
     cor: `var(${cores[i]})`,
     proporcao: total ? metrica.value / total : 0,
   }));
-  let acumulado = 0;
-  const fatias = distribuicao.filter(item => item.value > 0).map(item => {
-    const inicio = acumulado / total;
-    acumulado += item.value;
+  const fatias = distribuicao.filter(item => item.value > 0).map((item, i, fatias) => {
+    const anterior = fatias.slice(0, i).reduce((soma, fatia) => soma + fatia.value, 0);
+    const inicio = anterior / total;
+    const acumulado = anterior + item.value;
     return `${item.cor} ${inicio * 100}% ${(acumulado / total) * 100}%`;
   });
   const codigosAtivos = new Set(frota.map(cacamba => cacamba.id));

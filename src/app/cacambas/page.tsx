@@ -7,7 +7,7 @@ import { listarCacambas } from '@/lib/frota';
 import { exigirConta } from '@/lib/sessao-operador';
 
 export default async function Cacambas({ searchParams }: { searchParams: Promise<{ aviso?: string }> }) {
-  const conta = await exigirConta('admin');
+  await exigirConta('admin');
   const { aviso } = await searchParams;
   return (
     <AppLayout>
@@ -17,7 +17,7 @@ export default async function Cacambas({ searchParams }: { searchParams: Promise
         <Link className="btn" href="/cacambas/nova"><Plus size={18} aria-hidden="true" /> Cadastrar caçamba</Link>
       </div>
       {aviso === 'retirada' && <p className="field-notice" role="status">Caçamba retirada da frota.</p>}
-      <CacambasTable cacambas={listarCacambas(conta.empresa)} />
+      <CacambasTable cacambas={await listarCacambas()} />
     </AppLayout>
   );
 }
